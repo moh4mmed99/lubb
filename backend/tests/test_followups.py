@@ -57,8 +57,10 @@ def test_a_new_meeting_follows_up_earlier_tasks_and_ticks_them_off():
         assert client.put(f"/api/meetings/{meeting['id']}/followups/{task['id']}", json={"done": False}).status_code == 409
 
         doc = Document(io.BytesIO(client.get(f"/api/meetings/{meeting['id']}/export/docx").content))
-        assert "متابعة المهام السابقة" in "\n".join(p.text for p in doc.paragraphs)
-        assert "اجتماع الشهر الماضي" in [c.text for t in doc.tables for row in t.rows for c in row.cells]
+        # Follow-ups are bullet points (not a table); each names its source meeting.
+        paras = "\n".join(p.text for p in doc.paragraphs)
+        assert "متابعة المهام السابقة" in paras
+        assert "اجتماع الشهر الماضي" in paras
 
         client.delete(f"/api/meetings/{meeting['id']}")
         client.delete(f"/api/meetings/{earlier['id']}")

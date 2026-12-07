@@ -250,5 +250,5 @@ def test_minutes_export_to_word():
         doc = Document(io.BytesIO(res.content))
         text = "\n".join(p.text for p in doc.paragraphs)
         assert "مراجعة الميزانية" in text and "جدول الأعمال" in text and "البند الأول" in text
-        cells = [c.text for t in doc.tables for row in t.rows for c in row.cells]
-        assert "إعداد الخطة" in cells and "خالد" in cells
+        # Tasks are bullet points (not a table): the task and its owner appear in the paragraph text.
+        assert "إعداد الخطة" in text and "خالد" in text

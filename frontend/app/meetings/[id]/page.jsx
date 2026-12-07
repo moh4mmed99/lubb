@@ -50,15 +50,6 @@ export default function MinutesPage() {
     }
   }, [meeting]);
 
-  const printed = useRef(false);
-  useEffect(() => {
-    if (printed.current || !meeting?.report || meeting.report_pending) return;
-    if (new URLSearchParams(window.location.search).get("print") === "1") {
-      printed.current = true;
-      setTimeout(() => window.print(), 300); // let fonts and layout settle first
-    }
-  }, [meeting]);
-
   // Belt and braces: poll while the AI is writing, in case the report_ready event was missed.
   useEffect(() => {
     if (!meeting?.report_pending) return;
@@ -145,10 +136,12 @@ export default function MinutesPage() {
           ) : (
             <>
               {report && (
-                <Button onClick={() => window.print()}>
-                  <Download size={16} />
-                  {t("report.export")}
-                </Button>
+                <a href={`/api/meetings/${id}/export/pdf`} download>
+                  <Button>
+                    <Download size={16} />
+                    {t("report.export")}
+                  </Button>
+                </a>
               )}
               {report && (
                 <a href={`/api/meetings/${id}/export/docx`} download>

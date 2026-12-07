@@ -147,7 +147,7 @@ function MinutesCard({ meeting: m, lng, featured = false }) {
 
       {r && !m.report_pending && (
         <div className="no-print flex gap-2 border-t border-line p-3">
-          <a href={`/meetings/${m.id}?print=1`} target="_blank" rel="noopener" className="flex-1">
+          <a href={`/api/meetings/${m.id}/export/pdf`} download className="flex-1">
             <Button className="w-full">
               <Printer size={15} />
               PDF

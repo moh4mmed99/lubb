@@ -302,6 +302,22 @@ def export_docx(meeting_id: str) -> Response:
     )
 
 
+@router.get("/{meeting_id}/export/pdf")
+def export_pdf(meeting_id: str) -> Response:
+    """The minutes as a PDF, rendered on the hub (no browser print, so no header/footer bands)."""
+    meeting = _get(meeting_id)
+    filename = f"{meeting.title} - {meeting.started_at:%Y-%m-%d}.pdf" if meeting.started_at else f"{meeting.title}.pdf"
+    try:
+        pdf = export.minutes_pdf(meeting)
+    except Exception as exc:
+        raise HTTPException(503, f"Could not render the PDF on the hub: {exc}")
+    return Response(
+        pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=minutes.pdf; filename*=UTF-8''{quote(filename)}"},
+    )
+
+
 @router.put("/{meeting_id}/report")
 def update_report(meeting_id: str, report: Report) -> Report:
     """Secretary edits / approves the AI-generated minutes."""

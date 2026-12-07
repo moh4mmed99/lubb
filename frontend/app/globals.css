@@ -167,11 +167,56 @@ html:not([data-welcome]) .welcome {
   display: none;
 }
 
+/* A4 is the standard page size in Oman; without this the browser prints at its own
+   default (often US Letter), so the exported PDF comes out the wrong size. */
+@page {
+  size: A4;
+  margin: 18mm;
+}
+
 @media print {
   .no-print {
     display: none !important;
   }
+
+  /* The app shell makes <main> a fixed-height scrolling box; when printing, a scroll container
+     is clipped to one page, so the minutes get cut off (e.g. the Tasks table). Release the height
+     and overflow so the document flows onto as many pages as it needs. */
+  html,
   body {
+    height: auto !important;
+    overflow: visible !important;
     background: white;
+  }
+  main {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  /* @page already sets the paper margins — drop the screen gutter so nothing is wasted top/bottom. */
+  .page {
+    padding: 0 !important;
+  }
+
+  /* Keep things together across page breaks: never split a table row, list item or the meta block,
+     and keep each heading with the content beneath it. */
+  tr,
+  li,
+  dl {
+    break-inside: avoid;
+  }
+  thead {
+    display: table-header-group; /* repeat the Tasks table header on each page it spans */
+  }
+  h1,
+  h2 {
+    break-after: avoid;
+  }
+
+  /* The minutes sheet fills the printable page: no frame, shadow or rounding on paper. */
+  .paper {
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
   }
 }
