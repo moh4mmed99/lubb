@@ -63,6 +63,12 @@ Contents: [What's new in v1.4](#whats-new-in-v14) · [v1.3](#whats-new-in-v13) �
 - **Room screen on a phone or tall screen:** the photo and name scale down so the name always fits, with the turn timer under it.
 - **Small fixes:** the phone's bottom menu scrolls to the open page's tab; button labels never break over two lines; archive rows keep the time and duration on one line; delete buttons that appear on mouse hover stay visible on touch screens.
 
+**PC2 runs LUBB as a server, started with a double-click**
+- **A LUBB icon on the desktop** ([scripts/start_lubb.sh](scripts/start_lubb.sh)) starts the hub and the web app in the background and lists the addresses to open it at, e.g. `http://192.168.1.2:3000` from any PC on the network. The window can be closed: LUBB keeps running until **Stop LUBB** (the second icon), a restart or a logout.
+- **Production build, never `npm run dev`:** the web app runs from `next build` + `next start`, built again only when its code has changed since the last build (a minute or two; it needs the internet for the fonts).
+- **Kept running:** the hub and the web app are systemd user services (`lubb-hub`, `lubb-web`), restarted within seconds if they crash. If one can't start, the window shows its last messages. Their messages: `journalctl --user -u lubb-hub -u lubb-web -f`.
+- **Put the icons there once** with `scripts/start_lubb.sh --install` (also in the app menu as *LUBB*). It works from a USB stick too: there it first copies itself into `~/lubb/scripts/`. See [Every day](#every-day).
+
 **Docs:** *Getting started* now installs `alsa-utils` for the mics and uses the hub's real venv folder (`venv`).
 
 **Tests:** 40 backend tests (adds USB mic numbering by port and socket, voice detection across mics and noise gates, meeting recordings, Whisper clean-up, manual minutes and following up previous tasks).
@@ -170,21 +176,32 @@ It should answer `{"status":"ok","gpu":"NVIDIA GB10",…,"llm_models":["qwen2.5:
 #### Step 5: start it and hold a test meeting (on PC2)
 
 1. Plug the Unitek hub with the mics into PC2.
-2. Start the hub and the web app, each in its own terminal:
+2. Start LUBB: put its icons on the desktop once, then double-click **LUBB** (see [Every day](#every-day)):
    ```bash
-   cd ~/lubb/backend && venv/bin/uvicorn app.main:app --env-file .env --port 8000
-   cd ~/lubb/frontend && npm run dev
+   ~/lubb/scripts/start_lubb.sh --install
    ```
 3. Check that the hub uses PC1: `curl localhost:8000/api/health` shows `"stt":"remote","llm":"ollama"`.
-   The hub's terminal lists the mics: `Mics → buttons:  btn-1 ← mic in socket 1 …`.
-4. Open **http://localhost:3000** → **New meeting**, put each person on the button of their mic's
+   The hub's messages list the mics (`journalctl --user -u lubb-hub`): `Mics → buttons:  btn-1 ← mic in socket 1 …`.
+4. On another PC on the network, open the address the LUBB window shows (`http://<PC2>:3000`; on PC2
+   itself `http://localhost:3000`) → **New meeting**, put each person on the button of their mic's
    socket, and start. Each turn appears on screen about a second after the speaker stops.
 5. End the meeting: the minutes appear in the summary page within a few seconds.
 
 #### Every day
 
 - **PC1:** keep it switched on and connected. The AI starts by itself when it boots.
-- **PC2:** start the hub and the web app (Step 5, point 2).
+- **PC2:** double-click the **LUBB** icon on the desktop. It starts the hub and the web app in the
+  background (the web app from a production build, rebuilt only after an update) and shows the
+  address to open on the other PCs, e.g. `http://192.168.1.2:3000`. Close the window whenever you like:
+  LUBB keeps running until you double-click **Stop LUBB** (or PC2 restarts or logs out).
+  - **Put the icons there (once):** `~/lubb/scripts/start_lubb.sh --install`. Without GitHub, copy
+    `scripts/start_lubb.sh` to a USB stick; on PC2, open the stick in Files, right-click → **Open in
+    Terminal** and run `bash start_lubb.sh --install`. It copies itself into `~/lubb/scripts/` (or
+    `LUBB_DIR`) and adds the icons. If an icon shows a cross, right-click it → **Allow Launching**.
+  - **Another PC can't open it:** if PC2's firewall is on, the LUBB window says so; let the web app in
+    with `sudo ufw allow 3000/tcp` on PC2.
+  - **Don't also start LUBB by hand** (`uvicorn` / `npm run dev` in a terminal): the icon then says the
+    port is taken.
 - **New token:** if you ever change `AI_TOKEN` in PC1's `ai/.env`, restart the AI server
   (`systemctl --user restart lubb-ai`) and put the new token in PC2's `backend/.env`.
 
@@ -592,6 +609,7 @@ frontend/                    Next.js 16 (App Router) + React 19 + Tailwind 4, pl
   i18n/ar.json, en.json      Translations (Arabic is the default)
   next.config.mjs            Proxy to the hub, allowed dev origins for phones
 scripts/
+  start_lubb.sh              Runs LUBB as a server: hub + production web app as background services (--stop, --install: icons)
   mic_test.sh                Records 5 s from the mic in LUBB's audio format and plays it back
 ```
 
